@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de INSS | SuporteADV</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #0d0d0d; color: #e0e0e0; padding: 24px 16px; }
+  .container { max-width: 750px; margin: 0 auto; }
+
+  .header { text-align: center; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid #222; }
+  h1 { font-size: 1.5rem; color: #008080; margin-bottom: 6px; }
+  .subtitle { font-size: 0.88rem; color: #888; line-height: 1.5; }
+  .brand { font-size: 0.78rem; margin-top: 8px; color: #555; }
+  .brand span.s { color: #8B00FF; font-weight: 700; }
+  .brand span.a { color: #008080; font-weight: 700; }
+
+  .card { background: #111; border-radius: 10px; border: 1px solid #222; border-left: 3px solid #8B00FF; padding: 20px 22px; margin-bottom: 14px; transition: border-left-color 0.2s; }
+  .card:hover { border-left-color: #008080; }
+  .card-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #008080; font-weight: 700; margin-bottom: 16px; }
+
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px; }
+  @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+  .field.full { grid-column: 1 / -1; }
+
+  .field label { display: block; font-size: 0.78rem; color: #888; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .field input, .field select {
+    width: 100%; padding: 9px 11px; border: 1.5px solid #333; border-radius: 6px;
+    font-size: 0.95rem; color: #fff; background: #1a1a1a; transition: border-color 0.2s;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: #008080; box-shadow: 0 0 0 2px rgba(0,128,128,0.2); }
+  .field select option { background: #1a1a1a; }
+
+  .info-box { background: #0d1a1a; border: 1px solid #1a3a3a; border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; font-size: 0.82rem; color: #666; line-height: 1.6; }
+  .info-box b { color: #008080; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { flex: 1; min-width: 120px; padding: 9px; border-radius: 8px; border: 1.5px solid #333; font-size: 0.78rem; font-weight: 700; cursor: pointer; color: #888; background: #1a1a1a; text-transform: uppercase; transition: all 0.18s; text-align: center; }
+  .tab:hover { border-color: #008080; color: #008080; }
+  .tab.ativo { background: #008080; border-color: #008080; color: #fff; }
+
+  button.calcular { background: #008080; color: #fff; border: none; padding: 10px 26px; border-radius: 6px; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.07em; cursor: pointer; transition: background 0.18s; text-transform: uppercase; }
+  button.calcular:hover { background: #006666; box-shadow: 0 0 10px rgba(0,128,128,0.4); }
+
+  /* Resultado */
+  .resultado { background: #0a1a0a; border: 1px solid #1a4a1a; border-radius: 10px; padding: 20px 22px; margin-top: 14px; display: none; }
+  .resultado.visible { display: block; }
+  .resultado-titulo { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: #008080; font-weight: 700; margin-bottom: 16px; }
+
+  .res-principal { text-align: center; margin-bottom: 20px; }
+  .res-principal label { display: block; font-size: 0.72rem; color: #555; text-transform: uppercase; margin-bottom: 6px; }
+  .res-principal .v { font-size: 1.8rem; font-weight: 700; color: #00ff00; font-family: 'Courier New', monospace; }
+  .res-principal .sub { font-size: 0.82rem; color: #555; margin-top: 4px; }
+
+  .res-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 16px; }
+  @media (max-width: 520px) { .res-grid { grid-template-columns: 1fr 1fr; } }
+  .res-item label { display: block; font-size: 0.72rem; color: #555; text-transform: uppercase; margin-bottom: 4px; }
+  .res-item .valor { font-size: 1rem; font-weight: 700; color: #ccc; font-family: 'Courier New', monospace; }
+  .res-item .valor.teal { color: #008080; }
+  .res-item .valor.verde { color: #00ff00; }
+  .res-item .valor.sec { color: #555; font-size: 0.9rem; }
+
+  .divider { border: none; border-top: 1px solid #1a3a1a; margin: 14px 0; }
+
+  /* Faixas progressivas */
+  .faixas-calc { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .faixa-line { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; background: #111; border-radius: 7px; border-left: 3px solid #333; }
+  .faixa-line.ativa { border-left-color: #008080; background: #0a1a0a; }
+  .faixa-line.parcial { border-left-color: #ffaa00; }
+  .faixa-line .fl-info { flex: 1; }
+  .faixa-line .fl-nome { font-size: 0.82rem; color: #888; }
+  .faixa-line.ativa .fl-nome { color: #ccc; }
+  .faixa-line .fl-base { font-size: 0.72rem; color: #444; margin-top: 2px; }
+  .faixa-line .fl-valor { font-family: 'Courier New', monospace; font-weight: 700; font-size: 0.9rem; color: #555; }
+  .faixa-line.ativa .fl-valor { color: #008080; }
+  .faixa-line.parcial .fl-valor { color: #ffaa00; }
+
+  .comp-lista { display: flex; flex-direction: column; gap: 5px; margin-bottom: 16px; }
+  .comp-item { display: flex; justify-content: space-between; padding: 9px 14px; background: #111; border-radius: 7px; border-left: 3px solid #333; }
+  .comp-item.teal { border-left-color: #008080; }
+  .comp-item.vermelho { border-left-color: #ff4444; }
+  .comp-item.total { background: #0d1a0d; border-left-color: #00ff00; }
+  .comp-item .ci-nome { font-size: 0.82rem; color: #888; }
+  .comp-item .ci-valor { font-size: 0.9rem; font-weight: 700; font-family: 'Courier New', monospace; color: #008080; }
+  .comp-item.total .ci-nome { color: #fff; font-weight: 700; }
+  .comp-item.total .ci-valor { color: #00ff00; font-size: 1rem; }
+
+  /* Tabela alíquotas */
+  .aliq-wrap { margin-top: 14px; }
+  .aliq-wrap summary { cursor: pointer; color: #555; font-size: 0.78rem; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th { text-align: left; color: #555; padding: 6px 8px; border-bottom: 1px solid #222; font-size: 0.72rem; text-transform: uppercase; }
+  td { color: #999; padding: 6px 8px; border-bottom: 1px solid #1a1a1a; }
+  tr:hover td { background: #151515; }
+  td.dest { color: #00ff00; font-weight: 700; font-family: 'Courier New', monospace; }
+  tr.atual { background: #0a1a0a; }
+  tr.atual td { color: #fff; }
+
+  .erro { background: #1a0a0a; border: 1px solid #4a1a1a; border-radius: 8px; padding: 14px 16px; color: #ff6666; font-size: 0.88rem; margin-top: 14px; display: none; }
+  .erro.visible { display: block; }
+  .aviso { font-size: 0.72rem; color: #444; margin-top: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Calculadora de INSS</h1>
+    <p class="subtitle">Calcule a contribuição previdenciária para empregados CLT, autônomos, MEI, pró-labore e contribuinte facultativo.</p>
+    <p class="brand"><span class="s">suporte</span><span class="a">ADV</span>.br — Ferramentas para Advogados</p>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Tipo de Contribuinte</div>
+    <div class="tabs" id="tabs-tipo">
+      <div class="tab ativo" onclick="setTipo('clt')">Empregado CLT</div>
+      <div class="tab" onclick="setTipo('autonomo')">Autônomo / RPA</div>
+      <div class="tab" onclick="setTipo('prolabore')">Pró-labore</div>
+      <div class="tab" onclick="setTipo('mei')">MEI</div>
+      <div class="tab" onclick="setTipo('facultativo')">Facultativo</div>
+    </div>
+
+    <div class="info-box" id="info-tipo"></div>
+
+    <div class="form-grid" id="form-campos">
+      <div class="field">
+        <label id="label-salario">Salário / Remuneração (R$)</label>
+        <input type="number" id="salario" placeholder="Ex: 5000,00" step="0.01" min="0">
+      </div>
+      <div class="field" id="wrap-competencia">
+        <label>Competência</label>
+        <select id="competencia">
+          <option value="2025">2025</option>
+          <option value="2024">2024</option>
+        </select>
+      </div>
+    </div>
+
+    <button class="calcular" onclick="calcular()">CALCULAR</button>
+  </div>
+
+  <div class="erro" id="erro"></div>
+
+  <div class="resultado" id="resultado">
+    <div class="resultado-titulo" id="res-titulo">INSS — Resultado</div>
+
+    <div class="res-principal">
+      <label id="label-inss">Contribuição INSS</label>
+      <div class="v" id="res-inss">—</div>
+      <div class="sub" id="res-sub">—</div>
+    </div>
+
+    <div class="res-grid">
+      <div class="res-item"><label>Salário bruto</label><div class="valor teal" id="res-salario">—</div></div>
+      <div class="res-item"><label>Alíquota efetiva</label><div class="valor" id="res-aliq">—</div></div>
+      <div class="res-item"><label>Salário líquido</label><div class="valor verde" id="res-liquido">—</div></div>
+    </div>
+
+    <hr class="divider">
+    <div class="resultado-titulo" id="titulo-faixas">Cálculo por Faixas (Progressivo)</div>
+    <div class="faixas-calc" id="faixas-calc"></div>
+
+    <div class="resultado-titulo" style="margin-top:8px">Resumo</div>
+    <div class="comp-lista" id="comp-lista"></div>
+
+    <details class="aliq-wrap">
+      <summary>Ver tabela de alíquotas progressivas 2025</summary>
+      <table>
+        <thead><tr><th>Faixa salarial</th><th>Alíquota</th><th>Contribuição máx. da faixa</th></tr></thead>
+        <tbody id="tabela-aliq"></tbody>
+      </table>
+    </details>
+
+    <p class="aviso">⚠️ O cálculo de INSS do empregado CLT é progressivo desde 2020 (EC 103/2019). O teto do INSS em 2025 é de R$ 7.786,02. Contribuições acima do teto não geram benefícios adicionais. Para autônomo, a alíquota de 20% incide sobre o salário de contribuição declarado (mínimo: 1 SM; máximo: teto).</p>
+  </div>
+
+</div>
+
+<script>
+// Tabela progressiva 2025 (EC 103/2019)
+const faixasCLT2025 = [
+  { de: 0,       ate: 1518.00,  aliq: 0.075, nome: '1ª faixa' },
+  { de: 1518.01, ate: 2666.68,  aliq: 0.09,  nome: '2ª faixa' },
+  { de: 2666.69, ate: 4000.03,  aliq: 0.12,  nome: '3ª faixa' },
+  { de: 4000.04, ate: 7786.02,  aliq: 0.14,  nome: '4ª faixa' },
+];
+const TETO_2025 = 7786.02;
+const SM_2025 = 1518.00;
+
+let tipoAtual = 'clt';
+
+const infoTipos = {
+  clt: '<b>Empregado CLT:</b> Contribuição progressiva sobre o salário bruto (EC 103/2019). Cada faixa tem alíquota própria — o total é a soma das contribuições de cada faixa.',
+  autonomo: '<b>Autônomo / RPA:</b> Contribuição de 20% sobre o salário de contribuição declarado (entre 1 SM e o teto). A empresa tomadora retém 11% do RPA (código 1406).',
+  prolabore: '<b>Pró-labore (sócio/administrador):</b> Contribuição de 20% sobre o pró-labore. A empresa desconta 11% do sócio e recolhe mais 20% como patronal.',
+  mei: '<b>MEI:</b> Contribuição fixa mensal de 5% do salário mínimo. Valor fixo independente da receita (não dá direito a aposentadoria por tempo de contribuição).',
+  facultativo: '<b>Contribuinte facultativo / doméstico:</b> Pode escolher entre 5% (Plano Simplificado — apenas aposentadoria por idade), 11% ou 20% sobre o salário de contribuição.',
+};
+
+function setTipo(tipo) {
+  tipoAtual = tipo;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tipos = ['clt','autonomo','prolabore','mei','facultativo'];
+    t.className = 'tab' + (tipos[i] === tipo ? ' ativo' : '');
+  });
+  document.getElementById('info-tipo').innerHTML = infoTipos[tipo];
+
+  const labelSal = document.getElementById('label-salario');
+  const salInput = document.getElementById('salario');
+  if (tipo === 'mei') {
+    labelSal.textContent = 'Salário mínimo vigente (R$)';
+    salInput.value = SM_2025;
+    salInput.disabled = true;
+  } else {
+    salInput.disabled = false;
+    labelSal.textContent = tipo === 'prolabore' ? 'Valor do pró-labore (R$)' :
+                           tipo === 'autonomo' ? 'Valor do RPA / serviço prestado (R$)' :
+                           tipo === 'facultativo' ? 'Salário de contribuição (R$)' : 'Salário bruto (R$)';
+    if (tipo === 'mei') salInput.value = SM_2025;
+  }
+}
+
+function fmtMoeda(v) { return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function fmtPct(v) { return (v*100).toFixed(2).replace('.',',') + '%'; }
+
+function showErro(msg) {
+  document.getElementById('erro').textContent = msg;
+  document.getElementById('erro').classList.add('visible');
+  document.getElementById('resultado').classList.remove('visible');
+}
+function hideErro() { document.getElementById('erro').classList.remove('visible'); }
+
+function calcProgCLT(salario) {
+  let totalINSS = 0;
+  const linhas = [];
+  const salCap = Math.min(salario, TETO_2025);
+
+  faixasCLT2025.forEach(f => {
+    if (salCap <= f.de) return;
+    const base = Math.min(salCap, f.ate) - f.de;
+    const contrib = base * f.aliq;
+    totalINSS += contrib;
+    linhas.push({ nome: f.nome, aliq: f.aliq, base, contrib, ativa: salCap > f.de });
+  });
+  return { totalINSS, linhas };
+}
+
+function calcular() {
+  hideErro();
+  const salario = parseFloat(document.getElementById('salario').value);
+  if (!salario || salario <= 0) return showErro('Informe o valor da remuneração.');
+
+  let inss = 0, liquido = 0, aliqEfetiva = 0;
+  let subtitulo = '';
+  let linhasFaixas = [];
+  let linhasComp = [];
+
+  if (tipoAtual === 'clt') {
+    const r = calcProgCLT(salario);
+    inss = r.totalINSS;
+    linhasFaixas = r.linhas;
+    aliqEfetiva = inss / salario;
+    liquido = salario - inss;
+    subtitulo = `Cálculo progressivo sobre ${fmtMoeda(salario)} | Teto: ${fmtMoeda(TETO_2025)}`;
+    if (salario > TETO_2025) subtitulo += ` | Salário acima do teto`;
+    linhasComp = [
+      { nome: 'Salário bruto', valor: salario },
+      { nome: 'INSS retido (progressivo)', valor: -inss, cls: 'vermelho' },
+      { nome: 'Base IR (salário − INSS)', valor: liquido, cls: 'teal' },
+    ];
+  } else if (tipoAtual === 'autonomo') {
+    const salCap = Math.min(Math.max(salario, SM_2025), TETO_2025);
+    inss = salCap * 0.20;
+    const retencao11 = salCap * 0.11;
+    aliqEfetiva = inss / salario;
+    liquido = salario - retencao11;
+    subtitulo = `20% sobre ${fmtMoeda(salCap)} | Retenção tomador: 11% = ${fmtMoeda(retencao11)}`;
+    linhasComp = [
+      { nome: 'Valor do RPA', valor: salario },
+      { nome: 'Salário de contribuição (teto)', valor: salCap },
+      { nome: 'INSS total (20%)', valor: inss, cls: 'teal' },
+      { nome: 'Retenção pelo tomador (11%)', valor: -retencao11, cls: 'vermelho' },
+      { nome: 'Complemento a recolher (9%)', valor: salCap * 0.09, cls: 'teal' },
+    ];
+  } else if (tipoAtual === 'prolabore') {
+    const salCap = Math.min(Math.max(salario, SM_2025), TETO_2025);
+    const descSocio = salCap * 0.11;
+    const patronal = salCap * 0.20;
+    inss = descSocio;
+    aliqEfetiva = descSocio / salario;
+    liquido = salario - descSocio;
+    subtitulo = `Desconto do sócio: 11% | Patronal da empresa: 20%`;
+    linhasComp = [
+      { nome: 'Pró-labore', valor: salario },
+      { nome: 'INSS desconto do sócio (11%)', valor: -descSocio, cls: 'vermelho' },
+      { nome: 'INSS patronal da empresa (20%)', valor: patronal, cls: 'teal' },
+      { nome: 'Pró-labore líquido', valor: liquido },
+    ];
+  } else if (tipoAtual === 'mei') {
+    inss = SM_2025 * 0.05;
+    aliqEfetiva = 0.05;
+    liquido = salario;
+    subtitulo = `5% sobre o salário mínimo (R$ ${SM_2025.toFixed(2)}) — valor fixo`;
+    linhasComp = [
+      { nome: 'DAS-MEI mensal (INSS 5%)', valor: inss, cls: 'teal' },
+      { nome: 'Limite para aposentadoria por tempo', valor: 0, cls: '', obs: 'Não dá direito — use 20% ou 11%' },
+    ];
+  } else { // facultativo
+    const opcoes = [
+      { pct: 0.05, nome: 'Plano simplificado (5%) — aposentadoria por idade' },
+      { pct: 0.11, nome: 'Alíquota padrão (11%) — aposentadoria por idade' },
+      { pct: 0.20, nome: 'Alíquota completa (20%) — todos os benefícios' },
+    ];
+    const salCap = Math.min(Math.max(salario, SM_2025), TETO_2025);
+    opcoes.forEach(o => {
+      const v = salCap * o.pct;
+      linhasComp.push({ nome: `${o.nome}: ${fmtMoeda(v)}`, valor: v, cls: 'teal' });
+    });
+    inss = salCap * 0.11; // padrão
+    aliqEfetiva = 0.11;
+    liquido = salario - inss;
+    subtitulo = `Contribuinte facultativo — 3 modalidades disponíveis`;
+  }
+
+  const nomeTipos = { clt:'Empregado CLT', autonomo:'Autônomo/RPA', prolabore:'Pró-labore', mei:'MEI', facultativo:'Facultativo' };
+  document.getElementById('res-titulo').textContent = `INSS — ${nomeTipos[tipoAtual]}`;
+  document.getElementById('res-inss').textContent = fmtMoeda(inss);
+  document.getElementById('res-sub').textContent = subtitulo;
+  document.getElementById('res-salario').textContent = fmtMoeda(salario);
+  document.getElementById('res-aliq').textContent = fmtPct(aliqEfetiva);
+  document.getElementById('res-liquido').textContent = fmtMoeda(liquido);
+
+  // Faixas CLT
+  const faixasDiv = document.getElementById('faixas-calc');
+  faixasDiv.innerHTML = '';
+  document.getElementById('titulo-faixas').style.display = tipoAtual === 'clt' ? '' : 'none';
+  if (tipoAtual === 'clt') {
+    linhasFaixas.forEach(l => {
+      const div = document.createElement('div');
+      div.className = `faixa-line${l.ativa ? ' ativa' : ''}`;
+      div.innerHTML = `
+        <div class="fl-info">
+          <div class="fl-nome">${l.nome} — ${fmtPct(l.aliq)} sobre ${fmtMoeda(l.base)}</div>
+        </div>
+        <div class="fl-valor">${fmtMoeda(l.contrib)}</div>`;
+      faixasDiv.appendChild(div);
+    });
+  }
+
+  // Composição
+  const lista = document.getElementById('comp-lista');
+  lista.innerHTML = '';
+  linhasComp.forEach(l => {
+    if (l.valor === 0 && l.obs) {
+      const div = document.createElement('div');
+      div.className = 'comp-item';
+      div.innerHTML = `<span class="ci-nome">${l.nome}</span><span class="ci-valor" style="color:#555">${l.obs}</span>`;
+      lista.appendChild(div);
+      return;
+    }
+    const div = document.createElement('div');
+    div.className = `comp-item${l.cls?' '+l.cls:''}`;
+    div.innerHTML = `<span class="ci-nome">${l.nome}</span><span class="ci-valor" style="${l.cls==='vermelho'?'color:#ff4444':''}">${fmtMoeda(Math.abs(l.valor))}</span>`;
+    lista.appendChild(div);
+  });
+
+  // Tabela alíquotas
+  const tbody = document.getElementById('tabela-aliq');
+  tbody.innerHTML = '';
+  faixasCLT2025.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    const isAtual = salario > f.de && salario <= f.ate;
+    if (isAtual) tr.className = 'atual';
+    const maxFaixa = (Math.min(f.ate, TETO_2025) - f.de) * f.aliq;
+    tr.innerHTML = `
+      <td>${fmtMoeda(f.de+0.01)} a ${fmtMoeda(f.ate)}${isAtual?' ◀':''}</td>
+      <td class="dest">${fmtPct(f.aliq)}</td>
+      <td style="color:#555">${fmtMoeda(maxFaixa)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  document.getElementById('resultado').classList.add('visible');
+}
+
+// Init
+setTipo('clt');
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { const f = document.activeElement; if (f && (f.tagName==='INPUT'||f.tagName==='SELECT')) calcular(); }
+});
+</script>
+</body>
+</html>
